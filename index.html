@@ -22,7 +22,10 @@ main {
   padding: 24px 18px;
   text-align: center;
 }
-.logo { font-size: 76px; animation: beat 1.5s infinite; }
+.logo {
+  font-size: 76px;
+  animation: beat 1.5s infinite;
+}
 h1 { font-size: 30px; color: #a81750; }
 .panel {
   background: #ffffffb8;
@@ -71,52 +74,75 @@ button:disabled {
 @keyframes rise {
   to { transform: translateY(-120vh) rotate(30deg); }
 }
-@keyframes beat { 50% { transform: scale(1.1); } }
+@keyframes beat {
+  50% { transform: scale(1.1); }
+}
 label { display: block; padding: 12px 0; }
-input[type="checkbox"] { width: 22px; height: 22px; }
+input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+}
 [hidden] { display: none !important; }
 </style>
 </head>
 <body>
+
 <span class="float" style="left:8%">💕</span>
 <span class="float" style="left:30%;animation-delay:2s">❤️</span>
 <span class="float" style="left:60%;animation-delay:4s">💗</span>
 <span class="float" style="left:85%;animation-delay:1s">💞</span>
+
 <main>
   <div class="logo">❤️</div>
   <h1 dir="ltr">Play with your lover</h1>
+
   <section class="panel" id="terms">
     <h2>شروط الاستخدام</h2>
     <p>هذه اللعبة للاعبين اثنين فقط.</p>
-    <p>يمكنك التقاط سيلفي لحفظه في صندوق الذكريات المشترك مع صديقك.</p>
-    <p>لن تلتقط اللعبة صورة إلا عند ضغطك زر توثيق اللحظة.</p>
+    <p>يمكنك التقاط سيلفي وحفظه في صندوق الذكريات المشترك مع صديقك.</p>
+    <p>عند الضغط على زر توثيق اللحظة في نهاية الجولة، ستُلتقط صورة بالكاميرا الأمامية وتُحفظ دون معاينة، لتشاهدوها لاحقًا في صندوق الذكريات.</p>
+    <p>تحتاج اللعبة إلى إذن الكاميرا للمتابعة.</p>
+
     <label>
       <input type="checkbox" id="agree">
       أوافق على شروط الاستخدام
     </label>
-    <button id="enter" disabled>متابعة</button>
+
+    <button id="enter" disabled>
+      السماح بالكاميرا والمتابعة
+    </button>
+    <p id="cameraStatus" role="status"></p>
   </section>
+
   <section class="panel" id="home" hidden>
     <p><span class="light"></span> بانتظار اتصال الصديق</p>
+
     <button onclick="alert('ستضاف الدعوة لاحقًا')">
       💌 دعوة صديق
     </button>
+
     <button disabled>🎮 بدء اللعب</button>
-    <button class="gold" onclick="alert('الصندوق قيد التجهيز')">
+
+    <button class="gold"
+      onclick="alert('الصندوق قيد التجهيز')">
       🎁 صندوق الذكريات
     </button>
   </section>
 </main>
+
 <script>
 const terms = document.getElementById('terms');
 const home = document.getElementById('home');
 const agree = document.getElementById('agree');
 const enter = document.getElementById('enter');
+const status = document.getElementById('cameraStatus');
 
 function showHome() {
   terms.hidden = true;
   home.hidden = false;
 }
+
 try {
   if (localStorage.getItem('acceptedTerms') === 'yes') {
     showHome();
@@ -126,12 +152,39 @@ try {
 agree.onchange = () => {
   enter.disabled = !agree.checked;
 };
-enter.onclick = () => {
+
+enter.onclick = async () => {
   if (!agree.checked) return;
+
+  enter.disabled = true;
+  status.textContent = 'بانتظار إذن الكاميرا...';
+
   try {
-    localStorage.setItem('acceptedTerms', 'yes');
-  } catch (e) {}
-  showHome();
+    if (!navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia) {
+      throw new Error('Camera unavailable');
+    }
+
+    const stream =
+      await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user' },
+        audio: false
+      });
+
+    stream.getTracks().forEach(track => track.stop());
+
+    try {
+      localStorage.setItem('acceptedTerms', 'yes');
+    } catch (e) {}
+
+    status.textContent = '';
+    showHome();
+
+  } catch (e) {
+    status.textContent =
+      'تعذر فتح الكاميرا. تحقق من إذن الكاميرا في المتصفح وحاول مجددًا.';
+    enter.disabled = !agree.checked;
+  }
 };
 </script>
 </body>
