@@ -22,18 +22,11 @@ main {
   padding: 24px 18px;
   text-align: center;
 }
-.logo {
-  font-size: 76px;
-  animation: beat 1.5s infinite;
-}
-h1 {
-  font-size: 30px;
-  color: #a81750;
-  text-shadow: 0 2px 4px #ffffff;
-}
+.logo { font-size: 76px; animation: beat 1.5s infinite; }
+h1 { font-size: 30px; color: #a81750; }
 .panel {
   background: #ffffffb8;
-  border: 2px solid #ffffff;
+  border: 2px solid white;
   border-radius: 24px;
   padding: 20px 14px;
   box-shadow: 0 8px 24px #b52b5b25;
@@ -54,7 +47,6 @@ button {
 button:disabled {
   background: #b8a5af;
   box-shadow: none;
-  cursor: not-allowed;
 }
 .light {
   display: inline-block;
@@ -79,9 +71,10 @@ button:disabled {
 @keyframes rise {
   to { transform: translateY(-120vh) rotate(30deg); }
 }
-@keyframes beat {
-  50% { transform: scale(1.1); }
-}
+@keyframes beat { 50% { transform: scale(1.1); } }
+label { display: block; padding: 12px 0; }
+input[type="checkbox"] { width: 22px; height: 22px; }
+[hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -92,16 +85,54 @@ button:disabled {
 <main>
   <div class="logo">❤️</div>
   <h1 dir="ltr">Play with your lover</h1>
-  <div class="panel">
+  <section class="panel" id="terms">
+    <h2>شروط الاستخدام</h2>
+    <p>هذه اللعبة للاعبين اثنين فقط.</p>
+    <p>يمكنك التقاط سيلفي لحفظه في صندوق الذكريات المشترك مع صديقك.</p>
+    <p>لن تلتقط اللعبة صورة إلا عند ضغطك زر توثيق اللحظة.</p>
+    <label>
+      <input type="checkbox" id="agree">
+      أوافق على شروط الاستخدام
+    </label>
+    <button id="enter" disabled>متابعة</button>
+  </section>
+  <section class="panel" id="home" hidden>
     <p><span class="light"></span> بانتظار اتصال الصديق</p>
-    <button onclick="alert('ستضاف الدعوة في مرحلة ربط اللاعبين')">
+    <button onclick="alert('ستضاف الدعوة لاحقًا')">
       💌 دعوة صديق
     </button>
     <button disabled>🎮 بدء اللعب</button>
-    <button class="gold" onclick="alert('صندوق الذكريات قيد التجهيز')">
+    <button class="gold" onclick="alert('الصندوق قيد التجهيز')">
       🎁 صندوق الذكريات
     </button>
-  </div>
+  </section>
 </main>
+<script>
+const terms = document.getElementById('terms');
+const home = document.getElementById('home');
+const agree = document.getElementById('agree');
+const enter = document.getElementById('enter');
+
+function showHome() {
+  terms.hidden = true;
+  home.hidden = false;
+}
+try {
+  if (localStorage.getItem('acceptedTerms') === 'yes') {
+    showHome();
+  }
+} catch (e) {}
+
+agree.onchange = () => {
+  enter.disabled = !agree.checked;
+};
+enter.onclick = () => {
+  if (!agree.checked) return;
+  try {
+    localStorage.setItem('acceptedTerms', 'yes');
+  } catch (e) {}
+  showHome();
+};
+</script>
 </body>
 </html>
