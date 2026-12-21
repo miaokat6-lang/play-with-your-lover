@@ -102,7 +102,7 @@ input[type="checkbox"] {
     <p>هذه اللعبة للاعبين اثنين فقط.</p>
     <p>يمكنك التقاط سيلفي وحفظه في صندوق الذكريات المشترك مع صديقك.</p>
     <p>عند الضغط على زر توثيق اللحظة في نهاية الجولة، ستُلتقط صورة بالكاميرا الأمامية وتُحفظ دون معاينة، لتشاهدوها لاحقًا في صندوق الذكريات.</p>
-    <p>تحتاج اللعبة إلى إذن الكاميرا للمتابعة.</p>
+    <p>تطلب اللعبة أذونات الإشعارات والمايكروفون والكاميرا بالترتيب.</p>
 
     <label>
       <input type="checkbox" id="agree">
@@ -110,9 +110,9 @@ input[type="checkbox"] {
     </label>
 
     <button id="enter" disabled>
-      السماح بالكاميرا والمتابعة
+      السماح بالإشعارات والمتابعة
     </button>
-    <p id="cameraStatus" role="status"></p>
+    <p id="permissionStatus" role="status"></p>
   </section>
 
   <section class="panel" id="home" hidden>
@@ -136,56 +136,125 @@ const terms = document.getElementById('terms');
 const home = document.getElementById('home');
 const agree = document.getElementById('agree');
 const enter = document.getElementById('enter');
-const status = document.getElementById('cameraStatus');
+const status = document.getElementById('permissionStatus');
+
+let step = 0;
+let busy = false;
+
+const buttonTexts = [
+  'السماح بالإشعارات والمتابعة',
+  'السماح بالمايكروفون والمتابعة',
+  'السماح بالكاميرا والدخول'
+];
 
 function showHome() {
   terms.hidden = true;
   home.hidden = false;
 }
 
-try {
-  if (localStorage.getItem('acceptedTerms') === 'yes') {
-    showHome();
-  }
-} catch (e) {}
+function updateButton() {
+  enter.textContent = buttonTexts[step];
+  enter.disabled = !agree.checked || busy;
+}
 
-agree.onchange = () => {
-  enter.disabled = !agree.checked;
-};
+agree.onchange = updateButton;
+
+async function requestNotifications() {
+  if (!('Notification' in window)) {
+    throw new Error(
+      'الإشعارات غير مدعومة في هذا المتصفح.'
+    );
+  }
+
+  let permission = Notification.permission;
+
+  if (permission === 'default') {
+    permission = await Notification.requestPermission();
+  }
+
+  if (permission !== 'granted') {
+    throw new Error(
+      'لم يُمنح إذن الإشعارات. تحقق من إعدادات الموقع.'
+    );
+  }
+}
+
+async function requestMicrophone() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    throw new Error(
+      'الميكروفون غير متاح في هذا المتصفح.'
+    );
+  }
+
+  const stream =
+    await navigator.mediaDevices.getUserMedia({
+      audio: true,
+      video: false
+    });
+
+  stream.getTracks().forEach(track => track.stop());
+}
+
+async function requestCamera() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    throw new Error(
+      'الكاميرا غير متاحة في هذا المتصفح.'
+    );
+  }
+
+  const stream =
+    await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user' },
+      audio: false
+    });
+
+  stream.getTracks().forEach(track => track.stop());
+}
 
 enter.onclick = async () => {
-  if (!agree.checked) return;
+  if (!agree.checked || busy) return;
 
-  enter.disabled = true;
-  status.textContent = 'بانتظار إذن الكاميرا...';
+  busy = true;
+  updateButton();
 
   try {
-    if (!navigator.mediaDevices ||
-        !navigator.mediaDevices.getUserMedia) {
-      throw new Error('Camera unavailable');
+    if (step === 0) {
+      status.textContent = 'بانتظار إذن الإشعارات...';
+      await requestNotifications();
+      step = 1;
+      status.textContent =
+        'تم السماح بالإشعارات. اضغط للمتابعة.';
+    } else if (step === 1) {
+      status.textContent = 'بانتظار إذن المايكروفون...';
+      await requestMicrophone();
+      step = 2;
+      status.textContent =
+        'تم السماح بالمايكروفون. اضغط للمتابعة.';
+    } else if (step === 2) {
+      status.textContent = 'بانتظار إذن الكاميرا...';
+      await requestCamera();
+
+      try {
+        localStorage.setItem('acceptedTerms', 'yes');
+      } catch (e) {}
+
+      status.textContent = '';
+      showHome();
     }
-
-    const stream =
-      await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user' },
-        audio: false
-      });
-
-    stream.getTracks().forEach(track => track.stop());
-
-    try {
-      localStorage.setItem('acceptedTerms', 'yes');
-    } catch (e) {}
-
-    status.textContent = '';
-    showHome();
-
   } catch (e) {
-    status.textContent =
-      'تعذر فتح الكاميرا. تحقق من إذن الكاميرا في المتصفح وحاول مجددًا.';
-    enter.disabled = !agree.checked;
+    if (e.name === 'NotAllowedError') {
+      status.textContent =
+        'لم يُمنح الإذن. تحقق من أذونات الموقع وحاول مجددًا.';
+    } else {
+      status.textContent = e.message;
+    }
+  } finally {
+    busy = false;
+    updateButton();
   }
 };
+
+updateButton();
 </script>
 </body>
 </html>
