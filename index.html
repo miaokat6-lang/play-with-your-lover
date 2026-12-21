@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -17,9 +18,9 @@ body {
 main {
   position: relative;
   z-index: 1;
-  max-width: 440px;
+  max-width: 480px;
   margin: auto;
-  padding: 24px 18px;
+  padding: 20px 14px;
   text-align: center;
 }
 .logo {
@@ -51,18 +52,17 @@ button:disabled {
   background: #b8a5af;
   box-shadow: none;
 }
+.gold {
+  background: linear-gradient(135deg,#ffdf75,#d49a23);
+  color: #583500;
+  box-shadow: 0 4px 0 #a77516;
+}
 .light {
   display: inline-block;
   width: 15px;
   height: 15px;
   background: #ef334e;
   border-radius: 50%;
-  box-shadow: 0 0 10px #ef334e;
-}
-.gold {
-  background: linear-gradient(135deg,#ffdf75,#d49a23);
-  color: #583500;
-  box-shadow: 0 4px 0 #a77516;
 }
 .float {
   position: fixed;
@@ -84,10 +84,50 @@ input[type="checkbox"] {
   vertical-align: middle;
 }
 [hidden] { display: none !important; }
+.scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 12px 0;
+}
+.score {
+  background: #fff;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  padding: 10px 4px;
+}
+.score.active { border-color: #e52d70; }
+.board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0,1fr));
+  gap: 6px;
+  direction: ltr;
+}
+.tile {
+  margin: 0;
+  padding: 0;
+  aspect-ratio: 3 / 4;
+  border-radius: 10px;
+  font-size: clamp(19px,6vw,30px);
+  box-shadow: 0 3px 0 #921345;
+}
+.tile:disabled {
+  opacity: 1;
+  background: linear-gradient(135deg,#e52d70,#b91558);
+  box-shadow: 0 3px 0 #921345;
+}
+.tile.open, .tile.open:disabled {
+  background: #fff5f9;
+  color: #8b1746;
+}
+.tile.matched, .tile.matched:disabled {
+  background: #ffe5a3;
+  box-shadow: none;
+}
+#turn, #gameStatus { font-weight: bold; }
 </style>
 </head>
 <body>
-
 <span class="float" style="left:8%">💕</span>
 <span class="float" style="left:30%;animation-delay:2s">❤️</span>
 <span class="float" style="left:60%;animation-delay:4s">💗</span>
@@ -100,15 +140,12 @@ input[type="checkbox"] {
   <section class="panel" id="terms">
     <h2>شروط الاستخدام</h2>
     <p>هذه اللعبة للاعبين اثنين فقط.</p>
-    <p>يمكنك التقاط سيلفي وحفظه في صندوق الذكريات المشترك مع صديقك.</p>
-    <p>عند الضغط على زر توثيق اللحظة في نهاية الجولة، ستُلتقط صورة بالكاميرا الأمامية وتُحفظ دون معاينة، لتشاهدوها لاحقًا في صندوق الذكريات.</p>
+    <p>صندوق الذكريات المشترك غير متاح حاليًا.</p>
     <p>تطلب اللعبة أذونات الإشعارات والمايكروفون والكاميرا بالترتيب.</p>
-
     <label>
       <input type="checkbox" id="agree">
       أوافق على شروط الاستخدام
     </label>
-
     <button id="enter" disabled>
       السماح بالإشعارات والمتابعة
     </button>
@@ -117,30 +154,42 @@ input[type="checkbox"] {
 
   <section class="panel" id="home" hidden>
     <p><span class="light"></span> بانتظار اتصال الصديق</p>
+    <button id="invite">💌 دعوة صديق</button>
+    <button id="start">🎮 بدء اللعب على نفس الهاتف</button>
+    <button class="gold" id="chest">🎁 صندوق الذكريات</button>
+  </section>
 
-    <button onclick="alert('ستضاف الدعوة لاحقًا')">
-      💌 دعوة صديق
-    </button>
-
-    <button disabled>🎮 بدء اللعب</button>
-
-    <button class="gold"
-      onclick="alert('الصندوق قيد التجهيز')">
-      🎁 صندوق الذكريات
-    </button>
+  <section class="panel" id="game" hidden>
+    <h2>لعبة البطاقات</h2>
+    <div class="scores">
+      <div class="score" id="score0">
+        اللاعب الأول
+        <div id="points0">0</div>
+      </div>
+      <div class="score" id="score1">
+        اللاعب الثاني
+        <div id="points1">0</div>
+      </div>
+    </div>
+    <p id="turn"></p>
+    <div id="board" class="board"></div>
+    <p id="gameStatus" role="status"></p>
+    <button id="restart" hidden>🔄 إعادة اللعب</button>
+    <button id="back">العودة للرئيسية</button>
   </section>
 </main>
 
 <script>
-const terms = document.getElementById('terms');
-const home = document.getElementById('home');
-const agree = document.getElementById('agree');
-const enter = document.getElementById('enter');
-const status = document.getElementById('permissionStatus');
+const $ = id => document.getElementById(id);
+const terms = $('terms');
+const home = $('home');
+const game = $('game');
+const agree = $('agree');
+const enter = $('enter');
+const status = $('permissionStatus');
 
 let step = 0;
 let busy = false;
-
 const buttonTexts = [
   'السماح بالإشعارات والمتابعة',
   'السماح بالمايكروفون والمتابعة',
@@ -149,6 +198,7 @@ const buttonTexts = [
 
 function showHome() {
   terms.hidden = true;
+  game.hidden = true;
   home.hidden = false;
 }
 
@@ -156,105 +206,181 @@ function updateButton() {
   enter.textContent = buttonTexts[step];
   enter.disabled = !agree.checked || busy;
 }
-
 agree.onchange = updateButton;
 
 async function requestNotifications() {
   if (!('Notification' in window)) {
-    throw new Error(
-      'الإشعارات غير مدعومة في هذا المتصفح.'
-    );
+    throw new Error('الإشعارات غير مدعومة في هذا المتصفح.');
   }
-
   let permission = Notification.permission;
-
   if (permission === 'default') {
     permission = await Notification.requestPermission();
   }
-
   if (permission !== 'granted') {
-    throw new Error(
-      'لم يُمنح إذن الإشعارات. تحقق من إعدادات الموقع.'
-    );
+    throw new Error('لم يُمنح إذن الإشعارات.');
   }
 }
 
-async function requestMicrophone() {
+async function requestMedia(options) {
   if (!navigator.mediaDevices?.getUserMedia) {
-    throw new Error(
-      'الميكروفون غير متاح في هذا المتصفح.'
-    );
+    throw new Error('الصوت أو الكاميرا غير متاح في المتصفح.');
   }
-
-  const stream =
-    await navigator.mediaDevices.getUserMedia({
-      audio: true,
-      video: false
-    });
-
-  stream.getTracks().forEach(track => track.stop());
-}
-
-async function requestCamera() {
-  if (!navigator.mediaDevices?.getUserMedia) {
-    throw new Error(
-      'الكاميرا غير متاحة في هذا المتصفح.'
-    );
-  }
-
-  const stream =
-    await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user' },
-      audio: false
-    });
-
+  const stream = await navigator.mediaDevices.getUserMedia(options);
   stream.getTracks().forEach(track => track.stop());
 }
 
 enter.onclick = async () => {
   if (!agree.checked || busy) return;
-
   busy = true;
   updateButton();
-
   try {
     if (step === 0) {
       status.textContent = 'بانتظار إذن الإشعارات...';
       await requestNotifications();
       step = 1;
-      status.textContent =
-        'تم السماح بالإشعارات. اضغط للمتابعة.';
+      status.textContent = 'تم السماح. اضغط للمتابعة.';
     } else if (step === 1) {
       status.textContent = 'بانتظار إذن المايكروفون...';
-      await requestMicrophone();
+      await requestMedia({audio:true, video:false});
       step = 2;
-      status.textContent =
-        'تم السماح بالمايكروفون. اضغط للمتابعة.';
-    } else if (step === 2) {
+      status.textContent = 'تم السماح. اضغط للمتابعة.';
+    } else {
       status.textContent = 'بانتظار إذن الكاميرا...';
-      await requestCamera();
-
-      try {
-        localStorage.setItem('acceptedTerms', 'yes');
-      } catch (e) {}
-
+      await requestMedia({
+        video:{facingMode:'user'}, audio:false
+      });
       status.textContent = '';
       showHome();
     }
-  } catch (e) {
-    if (e.name === 'NotAllowedError') {
-      status.textContent =
-        'لم يُمنح الإذن. تحقق من أذونات الموقع وحاول مجددًا.';
-    } else {
-      status.textContent = e.message;
-    }
+  } catch(e) {
+    status.textContent = e.name === 'NotAllowedError'
+      ? 'لم يُمنح الإذن. تحقق من أذونات الموقع.'
+      : e.message;
   } finally {
     busy = false;
     updateButton();
   }
 };
-
 updateButton();
+
+$('invite').onclick = () =>
+  alert('الدعوة عبر الإنترنت ستُضاف لاحقًا.');
+$('chest').onclick = () =>
+  alert('صندوق الذكريات قيد التجهيز.');
+
+const symbols = [
+  '❤️','🌹','💋','💌','🧸',
+  '💍','🍓','🍒','🌙','⭐',
+  '🦋','🎀','🍫','💎','💕'
+];
+
+let cards = [];
+let matched = [];
+let first = null;
+let second = null;
+let turn = 0;
+let points = [0,0];
+let locked = false;
+let timer = null;
+let finished = false;
+
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+function playerName(n) {
+  return n === 0 ? 'اللاعب الأول' : 'اللاعب الثاني';
+}
+
+function render() {
+  $('points0').textContent = points[0];
+  $('points1').textContent = points[1];
+  $('score0').classList.toggle('active', turn === 0 && !finished);
+  $('score1').classList.toggle('active', turn === 1 && !finished);
+  $('turn').textContent = finished
+    ? 'انتهت الجولة!'
+    : 'الدور: ' + playerName(turn);
+  $('board').replaceChildren();
+
+  cards.forEach((symbol, i) => {
+    const tile = document.createElement('button');
+    const open = matched[i] || i === first || i === second;
+    tile.className = 'tile';
+    tile.textContent = open ? symbol : '♥';
+    tile.setAttribute('aria-label', open
+      ? symbol : 'بطاقة ' + (i + 1));
+    if (open) tile.classList.add('open');
+    if (matched[i]) tile.classList.add('matched');
+    tile.disabled = locked || finished || open;
+    tile.onclick = () => flip(i);
+    $('board').appendChild(tile);
+  });
+}
+
+function startGame() {
+  clearTimeout(timer);
+  cards = shuffle([...symbols, ...symbols]);
+  matched = Array(cards.length).fill(false);
+  first = null;
+  second = null;
+  turn = 0;
+  points = [0,0];
+  locked = false;
+  finished = false;
+  $('gameStatus').textContent = 'اختاروا بطاقتين متشابهتين.';
+  $('restart').hidden = true;
+  home.hidden = true;
+  game.hidden = false;
+  render();
+}
+
+function flip(i) {
+  if (locked || finished || matched[i] || i === first) return;
+  if (first === null) {
+    first = i;
+    render();
+    return;
+  }
+
+  second = i;
+  locked = true;
+  render();
+
+  timer = setTimeout(() => {
+    if (cards[first] === cards[second]) {
+      matched[first] = true;
+      matched[second] = true;
+      points[turn]++;
+      $('gameStatus').textContent = 'تطابق! نقطة لـ' + playerName(turn);
+    } else {
+      turn = 1 - turn;
+      $('gameStatus').textContent = 'بطاقتان مختلفتان، انتقل الدور.';
+    }
+    first = null;
+    second = null;
+    locked = false;
+
+    if (matched.every(Boolean)) {
+      finished = true;
+      $('restart').hidden = false;
+      $('gameStatus').textContent = points[0] === points[1]
+        ? 'تعادل اللاعبان!'
+        : 'الفائز: ' + playerName(points[0] > points[1] ? 0 : 1);
+    }
+    render();
+  }, 1100);
+}
+
+$('start').onclick = startGame;
+$('restart').onclick = startGame;
+$('back').onclick = () => {
+  clearTimeout(timer);
+  showHome();
+};
 </script>
 </body>
 </html>
