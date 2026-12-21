@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play with your lover</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(160deg,#ffdce9,#ff9dbd,#f7c6ee);
+  color: #8b1746;
+  overflow-x: hidden;
+}
+main {
+  position: relative;
+  z-index: 1;
+  max-width: 440px;
+  margin: auto;
+  padding: 24px 18px;
+  text-align: center;
+}
+.logo {
+  font-size: 76px;
+  animation: beat 1.5s infinite;
+}
+h1 {
+  font-size: 30px;
+  color: #a81750;
+  text-shadow: 0 2px 4px #ffffff;
+}
+.panel {
+  background: #ffffffb8;
+  border: 2px solid #ffffff;
+  border-radius: 24px;
+  padding: 20px 14px;
+  box-shadow: 0 8px 24px #b52b5b25;
+}
+button {
+  width: 100%;
+  padding: 16px 8px;
+  margin: 8px 0;
+  border: none;
+  border-radius: 18px;
+  font-size: 19px;
+  font-weight: bold;
+  background: linear-gradient(135deg,#e52d70,#b91558);
+  color: white;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #921345;
+}
+button:disabled {
+  background: #b8a5af;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.light {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  background: #ef334e;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #ef334e;
+}
+.gold {
+  background: linear-gradient(135deg,#ffdf75,#d49a23);
+  color: #583500;
+  box-shadow: 0 4px 0 #a77516;
+}
+.float {
+  position: fixed;
+  bottom: -50px;
+  pointer-events: none;
+  opacity: .4;
+  animation: rise 9s linear infinite;
+}
+@keyframes rise {
+  to { transform: translateY(-120vh) rotate(30deg); }
+}
+@keyframes beat {
+  50% { transform: scale(1.1); }
+}
+</style>
+</head>
+<body>
+<span class="float" style="left:8%">💕</span>
+<span class="float" style="left:30%;animation-delay:2s">❤️</span>
+<span class="float" style="left:60%;animation-delay:4s">💗</span>
+<span class="float" style="left:85%;animation-delay:1s">💞</span>
+<main>
+  <div class="logo">❤️</div>
+  <h1 dir="ltr">Play with your lover</h1>
+  <div class="panel">
+    <p><span class="light"></span> بانتظار اتصال الصديق</p>
+    <button onclick="alert('ستضاف الدعوة في مرحلة ربط اللاعبين')">
+      💌 دعوة صديق
+    </button>
+    <button disabled>🎮 بدء اللعب</button>
+    <button class="gold" onclick="alert('صندوق الذكريات قيد التجهيز')">
+      🎁 صندوق الذكريات
+    </button>
+  </div>
+</main>
+</body>
+</html>
